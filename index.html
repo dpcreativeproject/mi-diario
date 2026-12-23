@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mi diario de vida</title>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--rosa:#e8638c;--petalo:#ffdbe6;--hoja:#5f9e6e;--cielo:#d9f0f7;--sol:#ffe58a;--tinta:#4a3150;--papel:#fffdf8;--fin:#e3f4d7;--raya:#bfe0ea}
+body.mariposas{--rosa:#8e6ad8;--petalo:#e9ddff;--hoja:#2f7f9e;--cielo:#d6ecff;--fin:#fde8f6;--raya:#d5c8f0}
+body.minimal{--rosa:#6b5b66;--petalo:#e6e1e4;--hoja:#4d6a5c;--cielo:#f2f2f2;--fin:#e9ecea;--raya:#d8d8d8;--sol:#ece8df}
+*{box-sizing:border-box}
+body{margin:0;font-size:21px;min-height:100vh;font-family:'Dancing Script',cursive;color:var(--tinta);background:linear-gradient(160deg,var(--cielo),var(--petalo) 55%,var(--fin));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px}
+[hidden]{display:none!important}
+.hoja{width:min(560px,100%);background:var(--papel);border-radius:6px 22px 22px 6px;border-left:14px solid var(--rosa);box-shadow:0 14px 34px #8a4a6a40;padding:22px;position:relative}
+.flores{font-size:30px;text-align:center;letter-spacing:8px}
+h1,.cursiva{font-family:'Dancing Script',cursive}
+h1{font-size:clamp(40px,11vw,62px);margin:8px 0;color:var(--rosa);text-align:center}
+#portada,#clave{min-height:600px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;border:2px dashed var(--petalo);border-left:14px solid var(--rosa)}
+.anio{font-size:clamp(80px,24vw,130px);font-weight:700;color:var(--hoja);line-height:1}
+input,textarea{font:inherit;font-size:23px;color:var(--tinta);background:transparent;border:0;border-bottom:2px solid var(--petalo);padding:6px 2px;width:100%}
+:focus-visible{outline:3px solid var(--hoja);outline-offset:2px}
+.centro{text-align:center;max-width:320px}
+button{font:700 20px 'Dancing Script',cursive;border:0;border-radius:30px;padding:10px 18px;background:var(--rosa);color:#fff;cursor:pointer}
+button.suave{background:var(--sol);color:var(--tinta)}
+button:disabled{opacity:.4;cursor:default}
+.fila{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.datos{display:grid;grid-template-columns:1fr 140px 105px;gap:10px}
+#titulo{font:700 34px 'Dancing Script',cursive;text-align:center;color:var(--hoja);margin:8px 0}
+#texto{display:block;height:384px;resize:none;overflow:hidden;border:0;line-height:32px;padding:0;background:repeating-linear-gradient(transparent 0 31px,var(--raya) 31px 32px)}
+#firma{font:700 32px 'Dancing Script',cursive;text-align:right;width:65%;margin-left:35%}
+#num{text-align:center;font-size:19px;margin-top:8px}
+#error{color:#b3214f;min-height:20px;margin:0}
+@media(max-width:480px){.datos{grid-template-columns:1fr 1fr}.datos input:first-child{grid-column:1/-1}.hoja{padding:16px}}
+</style>
+</head>
+<body>
+
+<section id="clave" class="hoja">
+  <div class="flores">🌸💗🌷💗🌼</div>
+  <h1>Mi diario secreto</h1>
+  <p id="aviso" class="centro"></p>
+  <input id="p1" class="centro" type="password" placeholder="Clave" aria-label="Clave">
+  <input id="p2" class="centro" type="password" placeholder="Repite la clave" aria-label="Repite la clave">
+  <button id="entrar">Abrir diario 💕</button>
+  <p id="error" role="alert"></p>
+  <button id="olvide" class="suave" hidden>Olvidé mi clave</button>
+  <input id="cod" class="centro" placeholder="Código de recuperación" aria-label="Código de recuperación" hidden>
+  <button id="recuperar" hidden>Recuperar mi clave</button>
+</section>
+
+<section id="portada" class="hoja" hidden>
+  <div class="flores">🌷🌸💖🌸🌷</div>
+  <input id="tituloPortada" class="centro cursiva" style="font-size:38px;max-width:100%" aria-label="Título de portada">
+  <input id="anio" class="anio centro" type="number" min="2025" max="2100" aria-label="Año del diario">
+  <div class="fila"><label for="tema">Diseño</label>
+    <select id="tema" style="font:inherit;color:inherit"><option value="primavera">Primavera</option><option value="mariposas">Mariposas</option><option value="minimal">Minimalista</option></select></div>
+  <input id="nombre" class="centro cursiva" style="font-size:30px" placeholder="Escribe tu nombre" aria-label="Tu nombre">
+  <div class="flores">🌼💗🦋💗🌺</div>
+  <button id="abrir">Ir a mis páginas</button>
+</section>
+
+<main id="pagina" class="hoja" hidden>
+  <div class="flores">🌸💕🌿💕🌸</div>
+  <div class="datos">
+    <input id="lugar" placeholder="📍 Lugar" aria-label="Lugar">
+    <input id="fecha" type="date" aria-label="Fecha">
+    <input id="hora" type="time" aria-label="Hora">
+  </div>
+  <input id="titulo" placeholder="Título de hoy" aria-label="Título">
+  <textarea id="texto" placeholder="Querido diario…" aria-label="Texto"></textarea>
+  <input id="firma" placeholder="Tu firma" aria-label="Firma">
+  <div id="num"></div>
+</main>
+
+<section id="cambio" class="hoja fila" hidden>
+  <input id="c0" type="password" placeholder="Clave actual" aria-label="Clave actual">
+  <input id="c1" type="password" placeholder="Clave nueva" aria-label="Clave nueva">
+  <input id="c2" type="password" placeholder="Repite la clave nueva" aria-label="Repite la clave nueva">
+  <button id="cambiar">Guardar clave nueva</button>
+  <button id="cancelar" class="suave">Cerrar panel</button>
+  <p id="msg" role="status"></p>
+</section>
+
+<section id="codigo" class="hoja fila" hidden>
+  <p class="centro">Este es tu código para recuperar la clave. Envíalo a tu correo y no lo compartas.</p>
+  <input id="vercod" class="centro" style="font-family:monospace;font-size:18px" readonly aria-label="Tu código">
+  <a id="correo" style="color:var(--hoja);font-weight:700">📧 Enviarlo a mi correo</a>
+  <button id="listo">Ya lo guardé</button>
+</section>
+
+<nav id="menu" class="fila" hidden>
+  <button id="ant">◀ Anterior</button>
+  <button id="sig">Siguiente ▶</button>
+  <button id="nueva" class="suave">+ Nueva hoja</button>
+  <button id="borrar" class="suave">Borrar hoja</button>
+  <button id="ver" class="suave">Portada</button>
+  <button id="copia" class="suave">Guardar copia</button>
+  <button id="restaurar" class="suave">Restaurar copia</button>
+  <button id="otra" class="suave">Cambiar clave</button>
+  <button id="cerrar">🔒 Cerrar</button>
+  <input id="archivo" type="file" accept=".json" hidden>
+</nav>
+
+<script>
+const $=id=>document.getElementById(id), LLAVE='diario2027';
+const campos=['lugar','fecha','hora','titulo','texto','firma'];
+let rec, datos, key, salt, i=0, cola=Promise.resolve();
+
+const leer=()=>{try{return JSON.parse(localStorage.getItem(LLAVE))}catch(e){return null}};
+const b64=a=>{let s='';new Uint8Array(a).forEach(x=>s+=String.fromCharCode(x));return btoa(s)};
+const bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function derivar(clave,s){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(clave),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:s,iterations:200000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+function guardar(){
+  const k=key,s=salt,rc=rec,texto=JSON.stringify(datos);
+  cola=cola.then(async()=>{
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(texto));
+    localStorage.setItem(LLAVE,JSON.stringify({s:b64(s),iv:b64(iv),c:b64(c),r:rc}));
+  }).catch(()=>alert('No se pudo guardar en este navegador.'));
+}
+function hojaNueva(){
+  const d=new Date(), z=n=>String(n).padStart(2,'0');
+  return {lugar:'',fecha:`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`,hora:`${z(d.getHours())}:${z(d.getMinutes())}`,titulo:'',texto:'',firma:datos.nombre||''};
+}
+function pintar(){
+  campos.forEach(c=>$(c).value=datos.hojas[i][c]);
+  $('num').textContent=`💗 Hoja ${i+1} de ${datos.hojas.length} 💗`;
+  $('ant').disabled=i===0; $('sig').disabled=i===datos.hojas.length-1;
+  $('borrar').textContent='Borrar hoja';
+}
+function vista(v){
+  ['clave','portada','pagina'].forEach(x=>$(x).hidden=x!==v);
+  $('menu').hidden=v==='clave';
+  ['ant','sig','nueva','borrar','ver'].forEach(x=>$(x).hidden=v!=='pagina');
+  if(v==='pagina')pintar();
+}
+async function entrar(){
+  const clave=$('p1').value, g=leer();
+  $('error').textContent='';
+  rec=g?.r;
+  if(!window.crypto?.subtle)return $('error').textContent='Abre la página con https para usar la clave.';
+  if(!g&&(clave.length<4||clave!==$('p2').value))return $('error').textContent='Usa al menos 4 caracteres y repite la misma clave.';
+  try{
+    salt=g?bin(g.s):crypto.getRandomValues(new Uint8Array(16));
+    key=await derivar(clave,salt);
+    if(g){
+      const t=await crypto.subtle.decrypt({name:'AES-GCM',iv:bin(g.iv)},key,bin(g.c));
+      datos=JSON.parse(new TextDecoder().decode(t));
+    }else{
+      datos={portada:'Mi diario de vida',nombre:'',hojas:[]};
+      datos.hojas.push(hojaNueva()); guardar();
+    }
+  }catch(e){return $('error').textContent='Clave incorrecta. Inténtalo de nuevo.'}
+  if(!rec)await nuevoCodigo(clave);
+  $('p1').value=$('p2').value='';
+  datos.anio??=new Date().getFullYear();datos.tema??='primavera';
+  $('anio').value=datos.anio;$('tema').value=datos.tema;tema(datos.tema);
+  $('tituloPortada').value=datos.portada; $('nombre').value=datos.nombre;
+  i=datos.hojas.length-1; vista('portada');
+}
+/* Cuando la hoja se llena, el sobrante pasa a la siguiente */
+function paginar(){
+  const t=$('texto');
+  if(t.scrollHeight<=t.clientHeight+1)return;
+  const todo=t.value, alFinal=t.selectionStart===todo.length, pos=t.selectionStart;
+  let a=0,b=todo.length;
+  while(a<b){const m=Math.ceil((a+b)/2);t.value=todo.slice(0,m);if(t.scrollHeight<=t.clientHeight+1)a=m;else b=m-1}
+  const esp=Math.max(todo.lastIndexOf(' ',a),todo.lastIndexOf('\n',a));
+  if(esp>a-40&&esp>0)a=esp+1;
+  t.value=todo.slice(0,a); datos.hojas[i].texto=t.value;
+  const resto=todo.slice(a), sig=datos.hojas[i+1];
+  if(sig&&sig.sigue)sig.texto=resto+sig.texto;
+  else datos.hojas.splice(i+1,0,{...datos.hojas[i],texto:resto,sigue:true});
+  if(alFinal){i++;pintar();t.focus();t.setSelectionRange(resto.length,resto.length);paginar()}
+  else{pintar();t.setSelectionRange(pos,pos)}
+}
+campos.forEach(c=>$(c).addEventListener('input',()=>{
+  datos.hojas[i][c]=$(c).value;
+  if(c==='texto')paginar();
+  guardar();
+}));
+$('tituloPortada').oninput=e=>{datos.portada=e.target.value;guardar()};
+$('nombre').oninput=e=>{datos.nombre=e.target.value;datos.hojas.forEach(h=>{if(!h.texto&&!h.firma)h.firma=datos.nombre});guardar()};
+$('entrar').onclick=entrar;
+const flores={primavera:['🌸💗🌷💗🌼','🌼💗🦋💗🌺'],mariposas:['🦋💜✨💜🦋','✨🦋💜🦋✨'],minimal:['🌿','🤍']};
+function tema(t){
+  if(!flores[t])t='primavera';
+  document.body.className=t;
+  document.querySelectorAll('.flores').forEach((e,n)=>e.textContent=flores[t][n%2]);
+  try{localStorage.setItem('diarioTema',t)}catch(e){}
+}
+try{tema(localStorage.getItem('diarioTema'))}catch(e){}
+$('tema').onchange=e=>{datos.tema=e.target.value;tema(datos.tema);guardar()};
+$('anio').oninput=e=>{datos.anio=e.target.value;guardar()};
+['p1','p2'].forEach(x=>$(x).onkeydown=e=>{if(e.key==='Enter')entrar()});
+$('abrir').onclick=()=>vista('pagina');
+$('ver').onclick=()=>vista('portada');
+$('ant').onclick=()=>{i--;pintar()};
+$('sig').onclick=()=>{i++;pintar()};
+$('nueva').onclick=()=>{datos.hojas.push(hojaNueva());i=datos.hojas.length-1;pintar();guardar()};
+$('borrar').onclick=e=>{
+  if(e.target.textContent!=='¿Seguro? Tocar otra vez')return e.target.textContent='¿Seguro? Tocar otra vez';
+  datos.hojas.splice(i,1);
+  if(!datos.hojas.length)datos.hojas.push(hojaNueva());
+  i=Math.min(i,datos.hojas.length-1);pintar();guardar();
+};
+$('cerrar').onclick=async()=>{await cola;location.reload()};
+$('copia').onclick=async()=>{
+  await cola;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([localStorage.getItem(LLAVE)],{type:'application/json'}));
+  a.download='copia-mi-diario.json';a.click();
+};
+$('restaurar').onclick=()=>{if(confirm('La copia reemplazará el diario de este navegador. ¿Continuar?'))$('archivo').click()};
+$('archivo').onchange=async e=>{
+  try{
+    const t=await e.target.files[0].text(), j=JSON.parse(t);
+    if(!j.s||!j.iv||!j.c)throw 0;
+    await cola;localStorage.setItem(LLAVE,t);location.reload();
+  }catch(x){alert('Ese archivo no es una copia del diario.')}
+};
+function panel(ver){$('cambio').hidden=!ver;['c0','c1','c2'].forEach(x=>$(x).value='');$('msg').textContent=''}
+$('otra').onclick=()=>{panel(true);$('cambio').scrollIntoView();$('c0').focus()};
+$('cancelar').onclick=()=>panel(false);
+$('cambiar').onclick=async()=>{
+  const nueva=$('c1').value;
+  if(nueva.length<4||nueva!==$('c2').value)return $('msg').textContent='La clave nueva debe tener al menos 4 caracteres y coincidir.';
+  await cola;
+  try{
+    const g=leer(), vieja=await derivar($('c0').value,bin(g.s));
+    await crypto.subtle.decrypt({name:'AES-GCM',iv:bin(g.iv)},vieja,bin(g.c));
+  }catch(e){return $('msg').textContent='La clave actual no es correcta.'}
+  const s=crypto.getRandomValues(new Uint8Array(16));
+  key=await derivar(nueva,s);salt=s;await nuevoCodigo(nueva);
+  panel(false);$('msg').textContent='';alert('Clave cambiada 💕');
+};
+$('cerrar').addEventListener('click',()=>panel(false));
+async function nuevoCodigo(clave){
+  const abc='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const cod=[...crypto.getRandomValues(new Uint8Array(16))].map(n=>abc[n%32]).join('');
+  const s=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12));
+  const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},await derivar(cod,s),new TextEncoder().encode(clave));
+  rec={s:b64(s),iv:b64(iv),c:b64(c)};guardar();await cola;
+  const bonito=cod.match(/.{4}/g).join('-');
+  $('vercod').value=bonito;
+  $('correo').href='mailto:?subject='+encodeURIComponent('Código de mi diario')+'&body='+encodeURIComponent('Mi código de recuperación: '+bonito);
+  $('codigo').hidden=false;
+}
+$('listo').onclick=()=>{$('codigo').hidden=true;$('vercod').value='';$('correo').removeAttribute('href')};
+$('olvide').onclick=()=>{$('cod').hidden=$('recuperar').hidden=false;$('cod').focus()};
+$('recuperar').onclick=async()=>{
+  try{
+    const x=leer().r, cod=$('cod').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+    const t=await crypto.subtle.decrypt({name:'AES-GCM',iv:bin(x.iv)},await derivar(cod,bin(x.s)),bin(x.c));
+    const clave=new TextDecoder().decode(t);
+    $('p1').value=clave;$('cod').value='';
+    await entrar();alert('Tu clave es: '+clave);
+  }catch(e){$('error').textContent='Ese código no es correcto.'}
+};
+if(leer()?.r)$('olvide').hidden=false;
+if(leer()){$('p2').hidden=true;$('aviso').textContent='Escribe tu clave para entrar.'}
+else $('aviso').textContent='Crea tu clave. Anótala bien: si la olvidas, no se puede recuperar.';
+</script>
+</body>
+</html>
