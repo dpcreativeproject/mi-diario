@@ -41,6 +41,9 @@ button:disabled{opacity:.4;cursor:default}
   <div class="flores">🌸💗🌷💗🌼</div>
   <h1>Mi diario secreto</h1>
   <p id="aviso" class="centro"></p>
+  <input id="repo" class="centro" placeholder="usuario/diario-datos" aria-label="Repositorio privado">
+  <input id="token" class="centro" type="password" placeholder="Llave de GitHub" aria-label="Llave de GitHub">
+  <button id="conexion" class="suave" hidden>Cambiar conexión</button>
   <input id="p1" class="centro" type="password" placeholder="Clave" aria-label="Clave">
   <input id="p2" class="centro" type="password" placeholder="Repite la clave" aria-label="Repite la clave">
   <button id="entrar">Abrir diario 💕</button>
@@ -72,6 +75,7 @@ button:disabled{opacity:.4;cursor:default}
   <textarea id="texto" placeholder="Querido diario…" aria-label="Texto"></textarea>
   <input id="firma" placeholder="Tu firma" aria-label="Firma">
   <div id="num"></div>
+  <div id="estado" role="status" style="text-align:center"></div>
 </main>
 
 <section id="cambio" class="hoja fila" hidden>
@@ -108,21 +112,66 @@ const $=id=>document.getElementById(id), LLAVE='diario2027';
 const campos=['lugar','fecha','hora','titulo','texto','firma'];
 let rec, datos, key, salt, i=0, cola=Promise.resolve();
 
-const leer=()=>{try{return JSON.parse(localStorage.getItem(LLAVE))}catch(e){return null}};
+let auth, nueva, ver=0, blob, reloj, pendiente=false;
 const b64=a=>{let s='';new Uint8Array(a).forEach(x=>s+=String.fromCharCode(x));return btoa(s)};
 const bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function derivar(clave,s){
   const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(clave),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',salt:s,iterations:200000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
 }
-function guardar(){
-  const k=key,s=salt,rc=rec,texto=JSON.stringify(datos);
-  cola=cola.then(async()=>{
-    const iv=crypto.getRandomValues(new Uint8Array(12));
-    const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(texto));
-    localStorage.setItem(LLAVE,JSON.stringify({s:b64(s),iv:b64(iv),c:b64(c),r:rc}));
-  }).catch(()=>alert('No se pudo guardar en este navegador.'));
+async function huella(clave){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(clave),'PBKDF2',false,['deriveBits']);
+  return b64(await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode('diario-acceso'),iterations:200000,hash:'SHA-256'},base,256));
 }
+const conf=()=>{try{return JSON.parse(localStorage.getItem('diarioGH'))}catch(e){return null}};
+async function gh(ruta,op={}){
+  const c=conf();
+  return fetch('https://api.github.com/repos/'+c.repo+ruta,{...op,cache:'no-store',headers:{Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json'}});
+}
+async function traer(){
+  const rp=await gh('');
+  if(!rp.ok)throw new Error('GitHub no permite entrar. Revisa el repositorio y la llave.');
+  if(!(await rp.json()).private)throw new Error('El repositorio de datos debe ser privado.');
+  const x=await gh('/contents/diario.json');
+  if(x.status===404)return null;
+  if(!x.ok)throw new Error('No se pudo leer el diario.');
+  const j=await x.json();
+  let c=j.content;
+  if(!c)c=(await (await gh('/git/blobs/'+j.sha)).json()).content;
+  return {datos:JSON.parse(atob(c.replace(/\s/g,''))),v:j.sha};
+}
+async function api(o){
+  if(o.accion==='guardar'){
+    const x=await gh('/contents/diario.json',{method:'PUT',body:JSON.stringify({message:'Guardar diario',content:btoa(JSON.stringify(o.datos)),sha:o.v||undefined})});
+    if(x.status===409||x.status===422)return {ok:false,error:'El diario cambió en otro equipo. Copia tu último texto y recarga.'};
+    if(!x.ok)return {ok:false,error:'GitHub no guardó. Revisa que la llave permita escribir y no esté vencida.'};
+    return {ok:true,v:(await x.json()).content.sha};
+  }
+  const d=await traer();
+  if(o.accion==='info')return {existe:!!d,r:d?.datos.r};
+  return d?{ok:true,...d}:{ok:false,error:'No se encontró el diario.'};
+}
+async function abrirBlob(b,k){
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bin(b.iv)},k,bin(b.c))));
+}
+const estado=t=>$('estado').textContent=t;
+function guardar(){pendiente=true;estado('Guardando…');clearTimeout(reloj);reloj=setTimeout(enviar,4000)}
+function enviar(){
+  clearTimeout(reloj);
+  cola=cola.then(async()=>{
+    if(!pendiente)return;
+    pendiente=false;
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(datos)));
+    const b={s:b64(salt),iv:b64(iv),c:b64(c),r:rec}, n=nueva;
+    const res=await api({accion:'guardar',auth,nueva:n,v:ver,datos:b});
+    if(!res.ok)throw new Error(res.error);
+    ver=res.v;blob=b;if(n){auth=n;nueva=undefined}
+    if(!pendiente)estado('Guardado ✓');
+  }).catch(e=>{pendiente=true;estado('⚠ No se guardó');alert(e.message||'Sin conexión. No cierres la página.')});
+  return cola;
+}
+addEventListener('beforeunload',e=>{if(pendiente)e.preventDefault()});
 function hojaNueva(){
   const d=new Date(), z=n=>String(n).padStart(2,'0');
   return {lugar:'',fecha:`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`,hora:`${z(d.getHours())}:${z(d.getMinutes())}`,titulo:'',texto:'',firma:datos.nombre||''};
@@ -140,28 +189,38 @@ function vista(v){
   if(v==='pagina')pintar();
 }
 async function entrar(){
-  const clave=$('p1').value, g=leer();
+  const clave=$('p1').value;
   $('error').textContent='';
-  rec=g?.r;
-  if(!window.crypto?.subtle)return $('error').textContent='Abre la página con https para usar la clave.';
-  if(!g&&(clave.length<4||clave!==$('p2').value))return $('error').textContent='Usa al menos 4 caracteres y repite la misma clave.';
+  if(!window.crypto?.subtle)return $('error').textContent='Abre la página con https.';
+  if(!conectar())return $('error').textContent='Escribe el repositorio y la llave.';
   try{
-    salt=g?bin(g.s):crypto.getRandomValues(new Uint8Array(16));
-    key=await derivar(clave,salt);
-    if(g){
-      const t=await crypto.subtle.decrypt({name:'AES-GCM',iv:bin(g.iv)},key,bin(g.c));
-      datos=JSON.parse(new TextDecoder().decode(t));
+    const info=await api({accion:'info'});
+    const local=info.existe?null:JSON.parse(localStorage.getItem('diario2027'));
+    if(!info.existe&&!local&&(clave.length<8||clave!==$('p2').value))return $('error').textContent='Usa al menos 8 caracteres y repite la misma clave.';
+    auth=await huella(clave);
+    if(info.existe){
+      const res=await api({accion:'leer',auth});
+      if(!res.ok)return $('error').textContent=res.error;
+      blob=res.datos;ver=res.v;rec=blob.r;salt=bin(blob.s);key=await derivar(clave,salt);
+      datos=await abrirBlob(blob,key);
     }else{
-      datos={portada:'Mi diario de vida',nombre:'',hojas:[]};
-      datos.hojas.push(hojaNueva()); guardar();
+      ver=0;
+      if(local){
+        salt=bin(local.s);key=await derivar(clave,salt);rec=local.r;
+        try{datos=await abrirBlob(local,key)}catch(e){return $('error').textContent='Este equipo ya tiene un diario: escribe la clave que usabas.'}
+        guardar();
+      }else{
+      salt=crypto.getRandomValues(new Uint8Array(16));key=await derivar(clave,salt);
+      datos={portada:'Mi diario de vida',nombre:'',hojas:[]};datos.hojas.push(hojaNueva());
+      }
     }
-  }catch(e){return $('error').textContent='Clave incorrecta. Inténtalo de nuevo.'}
-  if(!rec)await nuevoCodigo(clave);
-  $('p1').value=$('p2').value='';
-  datos.anio??=new Date().getFullYear();datos.tema??='primavera';
+  }catch(e){return $('error').textContent=e.name==='OperationError'?'Clave incorrecta.':e.message}
+  datos.anio??=2027;datos.tema??='primavera';
   $('anio').value=datos.anio;$('tema').value=datos.tema;tema(datos.tema);
-  $('tituloPortada').value=datos.portada; $('nombre').value=datos.nombre;
-  i=datos.hojas.length-1; vista('portada');
+  $('tituloPortada').value=datos.portada;$('nombre').value=datos.nombre;
+  $('p1').value=$('p2').value='';
+  i=datos.hojas.length-1;vista('portada');
+  if(!rec)await nuevoCodigo(clave);
 }
 /* Cuando la hoja se llena, el sobrante pasa a la siguiente */
 function paginar(){
@@ -209,35 +268,36 @@ $('borrar').onclick=e=>{
   if(!datos.hojas.length)datos.hojas.push(hojaNueva());
   i=Math.min(i,datos.hojas.length-1);pintar();guardar();
 };
-$('cerrar').onclick=async()=>{await cola;location.reload()};
+$('cerrar').onclick=async()=>{await enviar();if(!pendiente)location.reload()};
 $('copia').onclick=async()=>{
-  await cola;
+  await enviar();
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([localStorage.getItem(LLAVE)],{type:'application/json'}));
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(blob)],{type:'application/json'}));
   a.download='copia-mi-diario.json';a.click();
 };
-$('restaurar').onclick=()=>{if(confirm('La copia reemplazará el diario de este navegador. ¿Continuar?'))$('archivo').click()};
+$('restaurar').onclick=()=>{if(confirm('La copia reemplazará las hojas actuales. ¿Continuar?'))$('archivo').click()};
 $('archivo').onchange=async e=>{
   try{
-    const t=await e.target.files[0].text(), j=JSON.parse(t);
-    if(!j.s||!j.iv||!j.c)throw 0;
-    await cola;localStorage.setItem(LLAVE,t);location.reload();
-  }catch(x){alert('Ese archivo no es una copia del diario.')}
+    const b=JSON.parse(await e.target.files[0].text());
+    const c=prompt('Escribe la clave de esa copia');
+    if(!c)return;
+    datos=await abrirBlob(b,await derivar(c,bin(b.s)));
+    i=0;datos.anio??=2027;$('anio').value=datos.anio;$('tituloPortada').value=datos.portada;$('nombre').value=datos.nombre;
+    guardar();await enviar();vista('pagina');
+  }catch(x){alert('No se pudo abrir: revisa el archivo y la clave.')}
+  e.target.value='';
 };
 function panel(ver){$('cambio').hidden=!ver;['c0','c1','c2'].forEach(x=>$(x).value='');$('msg').textContent=''}
 $('otra').onclick=()=>{panel(true);$('cambio').scrollIntoView();$('c0').focus()};
 $('cancelar').onclick=()=>panel(false);
 $('cambiar').onclick=async()=>{
-  const nueva=$('c1').value;
-  if(nueva.length<4||nueva!==$('c2').value)return $('msg').textContent='La clave nueva debe tener al menos 4 caracteres y coincidir.';
-  await cola;
-  try{
-    const g=leer(), vieja=await derivar($('c0').value,bin(g.s));
-    await crypto.subtle.decrypt({name:'AES-GCM',iv:bin(g.iv)},vieja,bin(g.c));
-  }catch(e){return $('msg').textContent='La clave actual no es correcta.'}
-  const s=crypto.getRandomValues(new Uint8Array(16));
-  key=await derivar(nueva,s);salt=s;await nuevoCodigo(nueva);
-  panel(false);$('msg').textContent='';alert('Clave cambiada 💕');
+  const c=$('c1').value;
+  if(c.length<8||c!==$('c2').value)return $('msg').textContent='Mínimo 8 caracteres y deben coincidir.';
+  if(await huella($('c0').value)!==auth)return $('msg').textContent='La clave actual no es correcta.';
+  await enviar();
+  const sal=crypto.getRandomValues(new Uint8Array(16));
+  key=await derivar(c,sal);salt=sal;nueva=await huella(c);
+  await nuevoCodigo(c);panel(false);
 };
 $('cerrar').addEventListener('click',()=>panel(false));
 async function nuevoCodigo(clave){
@@ -245,7 +305,7 @@ async function nuevoCodigo(clave){
   const cod=[...crypto.getRandomValues(new Uint8Array(16))].map(n=>abc[n%32]).join('');
   const s=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12));
   const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},await derivar(cod,s),new TextEncoder().encode(clave));
-  rec={s:b64(s),iv:b64(iv),c:b64(c)};guardar();await cola;
+  rec={s:b64(s),iv:b64(iv),c:b64(c)};guardar();await enviar();
   const bonito=cod.match(/.{4}/g).join('-');
   $('vercod').value=bonito;
   $('correo').href='mailto:?subject='+encodeURIComponent('Código de mi diario')+'&body='+encodeURIComponent('Mi código de recuperación: '+bonito);
@@ -255,16 +315,31 @@ $('listo').onclick=()=>{$('codigo').hidden=true;$('vercod').value='';$('correo')
 $('olvide').onclick=()=>{$('cod').hidden=$('recuperar').hidden=false;$('cod').focus()};
 $('recuperar').onclick=async()=>{
   try{
-    const x=leer().r, cod=$('cod').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+    const x=(await api({accion:'info'})).r, cod=$('cod').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
     const t=await crypto.subtle.decrypt({name:'AES-GCM',iv:bin(x.iv)},await derivar(cod,bin(x.s)),bin(x.c));
     const clave=new TextDecoder().decode(t);
     $('p1').value=clave;$('cod').value='';
     await entrar();alert('Tu clave es: '+clave);
   }catch(e){$('error').textContent='Ese código no es correcto.'}
 };
-if(leer()?.r)$('olvide').hidden=false;
-if(leer()){$('p2').hidden=true;$('aviso').textContent='Escribe tu clave para entrar.'}
-else $('aviso').textContent='Crea tu clave. Anótala bien: si la olvidas, no se puede recuperar.';
+function conectar(){
+  if(conf())return true;
+  const repo=$('repo').value.trim(), token=$('token').value.trim();
+  if(!repo.includes('/')||!token)return false;
+  localStorage.setItem('diarioGH',JSON.stringify({repo,token}));return true;
+}
+function revisar(){
+  const listo=!!conf();
+  $('repo').hidden=$('token').hidden=listo;$('conexion').hidden=!listo;
+  if(!listo)return $('aviso').textContent='Conecta tu repositorio privado. La clave debe tener mínimo 8 caracteres.';
+  api({accion:'info'}).then(x=>{
+    $('p2').hidden=x.existe;$('olvide').hidden=!x.r;
+    $('aviso').textContent=x.existe?'Escribe tu clave para entrar.':'Crea tu clave. Si ya usabas el diario en este equipo, escribe la misma.';
+  }).catch(e=>$('error').textContent=e.message);
+}
+$('conexion').onclick=()=>{localStorage.removeItem('diarioGH');location.reload()};
+$('token').onchange=()=>{if(conectar())revisar()};
+revisar();
 </script>
 </body>
 </html>
